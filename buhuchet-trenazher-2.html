@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Главная книга · тренажёр по бухучёту</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;700;900&family=PT+Sans:wght@400;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E7EFE1;
+    --paper-band:#EEF3E9;
+    --sheet:#FBFDF9;
+    --ink:#16241C;
+    --ink-soft:#4B5B51;
+    --green:#1E5A3F;
+    --green-d:#16482F;
+    --credit:#1F7A4D;
+    --debit:#B23A2E;
+    --line:rgba(30,90,63,.16);
+    --line-2:rgba(30,90,63,.32);
+    --brass:#C8893A;
+    --display:'Roboto Slab',Georgia,serif;
+    --body:'PT Sans',system-ui,-apple-system,sans-serif;
+    --mono:'Roboto Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:var(--body);
+    color:var(--ink);
+    line-height:1.5;
+    background:
+      repeating-linear-gradient(to bottom,
+        var(--paper) 0, var(--paper) 28px,
+        var(--paper-band) 28px, var(--paper-band) 56px);
+    min-height:100vh;
+    padding:18px 12px 40px;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:720px;margin:0 auto}
+
+  /* ---- masthead ---- */
+  .masthead{
+    background:var(--green);
+    color:#EAF3EC;
+    border-radius:4px 4px 0 0;
+    padding:18px 22px 16px;
+    position:relative;
+    overflow:hidden;
+  }
+  .masthead::after{ /* faint ledger column hint */
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(to right,
+      transparent 0, transparent calc(50% - 1px),
+      rgba(255,255,255,.10) calc(50% - 1px), rgba(255,255,255,.10) 50%,
+      transparent 50%, transparent 100%);
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family:var(--mono);font-size:11px;letter-spacing:.22em;
+    text-transform:uppercase;color:#9FC9AE;margin:0 0 4px;position:relative;z-index:1;
+  }
+  .masthead h1{
+    font-family:var(--display);font-weight:900;font-size:clamp(22px,5.4vw,32px);
+    line-height:1.04;margin:0;letter-spacing:-.01em;position:relative;z-index:1;
+  }
+  .masthead p{
+    margin:6px 0 0;font-size:13.5px;color:#BFE0CB;position:relative;z-index:1;
+  }
+
+  /* ---- sheet ---- */
+  .sheet{
+    background:var(--sheet);
+    border:1px solid var(--line-2);
+    border-top:none;
+    border-radius:0 0 4px 4px;
+    position:relative;
+    padding:0 0 18px;
+  }
+  .sheet::before{ /* red margin rule, ledger-style */
+    content:"";position:absolute;top:0;bottom:0;left:42px;width:2px;
+    background:var(--debit);opacity:.55;
+  }
+  @media(max-width:520px){ .sheet::before{left:20px} }
+  .inner{padding:18px 22px 0 64px}
+  @media(max-width:520px){ .inner{padding:16px 16px 0 36px} }
+
+  /* ---- progress / ledger total ---- */
+  .ledger-total{margin:2px 0 18px}
+  .ledger-total .row{
+    display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--ink-soft);
+  }
+  .ledger-total .figure{
+    font-weight:700;color:var(--green);font-size:14px;
+    border-bottom:3px double var(--green);padding-bottom:1px;
+  }
+  .track{height:6px;background:rgba(30,90,63,.12);border-radius:99px;margin-top:8px;overflow:hidden}
+  .track > i{display:block;height:100%;background:var(--credit);width:0;transition:width .4s ease}
+
+  /* ---- tabs ---- */
+  .tabs{display:flex;gap:0;border-bottom:1px solid var(--line-2);margin-bottom:20px}
+  .tab{
+    appearance:none;border:none;background:none;cursor:pointer;
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink-soft);padding:10px 14px 11px;border-bottom:2px solid transparent;
+    margin-bottom:-1px;transition:color .15s, border-color .15s;
+  }
+  .tab:hover{color:var(--ink)}
+  .tab[aria-selected="true"]{color:var(--green);border-bottom-color:var(--green);font-weight:700}
+  @media(max-width:380px){ .tab{padding:10px 9px;font-size:11px} }
+
+  /* ---- generic card ---- */
+  .card{animation:rise .2s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .meta{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--ink-soft);
+    border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px;
+  }
+  .meta .num{color:var(--green);font-weight:700}
+  .dk{ /* debit|credit tag, decorative theme nod */
+    font-size:10.5px;letter-spacing:.14em;color:var(--ink-soft);text-transform:uppercase;
+  }
+  .dk b{color:var(--debit)} .dk i{color:var(--credit);font-style:normal}
+
+  .lbl{
+    font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--green);margin:0 0 6px;
+  }
+  .q{font-family:var(--display);font-weight:700;font-size:clamp(17px,3.6vw,20px);line-height:1.32;margin:0 0 4px}
+  .a{font-size:15.5px;line-height:1.55;color:#22332A;margin:0}
+  .answer-box{
+    background:rgba(31,122,77,.06);border-left:3px solid var(--credit);
+    border-radius:0 4px 4px 0;padding:12px 14px;margin-top:14px;animation:rise .2s ease both;
+  }
+
+  /* ---- buttons ---- */
+  .row-btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .btn{
+    appearance:none;cursor:pointer;font-family:var(--body);font-weight:700;font-size:15px;
+    padding:11px 18px;border-radius:5px;border:1.5px solid var(--green);
+    background:var(--green);color:#EAF3EC;transition:transform .08s, background .15s, color .15s;
+    flex:1;min-width:140px;min-height:46px;
+  }
+  .btn:hover{background:var(--green-d)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;color:var(--green)}
+  .btn.ghost:hover{background:rgba(30,90,63,.08)}
+  .btn.credit{background:transparent;color:var(--credit);border-color:var(--credit)}
+  .btn.credit:hover{background:var(--credit);color:#fff}
+  .btn.debit{background:transparent;color:var(--debit);border-color:var(--debit)}
+  .btn.debit:hover{background:var(--debit);color:#fff}
+  .btn.small{flex:0 0 auto;min-width:0;font-size:13px;padding:8px 14px;min-height:0}
+
+  /* ---- options (MCQ) ---- */
+  .opts{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+  .opt{
+    display:flex;gap:11px;align-items:flex-start;text-align:left;cursor:pointer;
+    background:var(--sheet);border:1.5px solid var(--line-2);border-radius:5px;
+    padding:12px 14px;font-family:var(--body);font-size:14.5px;line-height:1.45;color:var(--ink);
+    transition:border-color .12s, background .12s;width:100%;
+  }
+  .opt:hover:not(:disabled){border-color:var(--green)}
+  .opt .key{
+    font-family:var(--mono);font-weight:700;font-size:12px;color:var(--ink-soft);
+    border:1px solid var(--line-2);border-radius:4px;min-width:22px;height:22px;
+    display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px;
+  }
+  .opt.correct{border-color:var(--credit);background:rgba(31,122,77,.10)}
+  .opt.correct .key{border-color:var(--credit);background:var(--credit);color:#fff}
+  .opt.wrong{border-color:var(--debit);background:rgba(178,58,46,.08)}
+  .opt.wrong .key{border-color:var(--debit);background:var(--debit);color:#fff}
+  .opt.dim{opacity:.5}
+  .opt:disabled{cursor:default}
+
+  textarea{
+    width:100%;min-height:96px;resize:vertical;font-family:var(--body);font-size:15px;
+    line-height:1.5;color:var(--ink);background:var(--sheet);border:1.5px solid var(--line-2);
+    border-radius:5px;padding:11px 13px;margin-top:14px;
+  }
+  textarea:focus{outline:none;border-color:var(--green)}
+
+  .verdict{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;margin-top:14px}
+  .verdict.ok{color:var(--credit)} .verdict.no{color:var(--debit)}
+
+  /* ---- results ---- */
+  .result{text-align:center;padding:8px 0 4px;animation:rise .25s ease both}
+  .result .big{
+    font-family:var(--mono);font-weight:700;font-size:46px;color:var(--green);line-height:1;
+    border-bottom:4px double var(--green);display:inline-block;padding:0 6px 4px;margin-bottom:4px;
+  }
+  .result .cap{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .result h2{font-family:var(--display);font-weight:700;font-size:20px;margin:14px 0 2px}
+  .result p{font-size:14.5px;color:var(--ink-soft);margin:2px 0 0}
+
+  .hint{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ink-soft);opacity:.8;margin-top:18px}
+
+  /* ---- footer ---- */
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    max-width:720px;margin:14px auto 0;padding:0 4px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ink-soft)}
+  .linkbtn{appearance:none;background:none;border:none;cursor:pointer;
+    font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--debit);
+    text-decoration:underline;text-underline-offset:2px;padding:4px}
+  .linkbtn:hover{color:#8f2c22}
+
+  :focus-visible{outline:2.5px solid var(--brass);outline-offset:2px;border-radius:3px}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="eyebrow">Главная книга · подготовка к экзамену</p>
+      <h1>Тренажёр по бухгалтерскому учёту</h1>
+      <p>30 вопросов · карточки, тест и письменный режим</p>
+    </header>
+
+    <main class="sheet">
+      <div class="inner">
+        <div class="ledger-total" aria-live="polite">
+          <div class="row">
+            <span>Итого освоено</span>
+            <span class="figure" id="masteredFig">0 / 30</span>
+          </div>
+          <div class="track"><i id="trackBar"></i></div>
+        </div>
+
+        <nav class="tabs" role="tablist" aria-label="Режимы">
+          <button class="tab" role="tab" data-mode="cards"  aria-selected="true">Карточки</button>
+          <button class="tab" role="tab" data-mode="test"   aria-selected="false">Тест</button>
+          <button class="tab" role="tab" data-mode="write"  aria-selected="false">Письменно</button>
+        </nav>
+
+        <div id="content"></div>
+      </div>
+    </main>
+
+    <div class="foot">
+      <span id="footNote">Отмечай «Знаю» — вопрос уходит в освоенные.</span>
+      <button class="linkbtn" id="resetBtn">сбросить прогресс</button>
+    </div>
+  </div>
+
+<script>
+/* ====== данные ====== */
+const QUESTIONS = [
+  {id:1,  q:"Определение бухгалтерского учёта и его методологическая основа. Пользователи учётной информации.", a:"Бухгалтерский учёт — система сбора, регистрации и обобщения информации о деятельности предприятия. Пользователи: руководство, инвесторы, кредиторы, государственные органы."},
+  {id:2,  q:"Предмет бухгалтерского учёта и его основные объекты.", a:"Предмет — хозяйственная деятельность предприятия. Объекты: активы, обязательства, капитал, доходы и расходы."},
+  {id:3,  q:"Понятие бухгалтерского баланса, его назначение и строение.", a:"Баланс — отчёт о финансовом положении предприятия. Состоит из актива и пассива."},
+  {id:4,  q:"Сущность двойной записи. Корреспонденция счетов.", a:"Каждая операция отражается по дебету одного счёта и кредиту другого. Корреспонденция бывает простой и сложной."},
+  {id:5,  q:"Общепринятые принципы бухгалтерского учёта.", a:"Начисление, непрерывность деятельности, осмотрительность, последовательность, существенность."},
+  {id:6,  q:"Понятие метода бухгалтерского учёта и его элементы.", a:"Метод учёта — совокупность способов ведения учёта. Элементы: документация, инвентаризация, оценка, калькуляция, счета, двойная запись, баланс, отчётность."},
+  {id:7,  q:"Сравнение управленческого учёта с финансовым учётом.", a:"Финансовый учёт предназначен для внешних пользователей, управленческий — для внутренних нужд руководства."},
+  {id:8,  q:"Учёт денежных средств в национальной и иностранной валюте.", a:"Денежные средства учитываются в кассе и на банковских счетах. Валютные операции отражаются по курсу НБ."},
+  {id:9,  q:"Формы безналичных расчётов и их учёт в коммерческих банках.", a:"Платёжные поручения, аккредитивы, инкассо, чеки, переводы. Учитываются по счетам клиентов."},
+  {id:10, q:"Учёт счетов к получению и резерва на безнадёжные долги.", a:"Счета к получению отражают долги покупателей. Для возможных потерь создаётся резерв сомнительных долгов."},
+  {id:11, q:"Методы оценки ТМЗ.", a:"ФИФО, средневзвешенная стоимость, специфическая идентификация."},
+  {id:12, q:"Учёт ТМЗ по периодической системе и по непрерывной системе.", a:"Периодическая система определяет остатки после инвентаризации, непрерывная — ведёт постоянный учёт движения запасов."},
+  {id:13, q:"Учёт долгосрочных активов. Понятие, классификация и оценка основных средств.", a:"Основные средства — активы сроком использования более года. Оцениваются по первоначальной стоимости."},
+  {id:14, q:"Методы начисления и учёт амортизации основных средств.", a:"Прямолинейный, уменьшаемого остатка и производственный методы."},
+  {id:15, q:"Учёт краткосрочных обязательств.", a:"Учитываются обязательства сроком до одного года: кредиты, налоги, зарплата, задолженность поставщикам."},
+  {id:16, q:"Учёт удержаний из заработной платы.", a:"Удерживаются налоги, социальные взносы, алименты и другие обязательные платежи."},
+  {id:17, q:"Учёт долгосрочных обязательств.", a:"Долгосрочные обязательства — кредиты и займы со сроком погашения более одного года."},
+  {id:18, q:"Учёт долевых и долговых ценных бумаг.", a:"Долевые бумаги — акции, долговые — облигации. Учитываются по стоимости приобретения."},
+  {id:19, q:"Учёт доходов и расходов предприятия. Выявление результатов деятельности предприятия.", a:"Финансовый результат определяется как разница между доходами и расходами."},
+  {id:20, q:"Понятия и учёт операционной и финансовой аренды.", a:"Операционная аренда — временное пользование активом. Финансовая аренда предполагает передачу основных рисков и выгод."},
+  {id:21, q:"Учёт формирования акционерного капитала предприятия.", a:"Формируется за счёт выпуска и размещения акций среди акционеров."},
+  {id:22, q:"Документальное оформление и учёт кассовых операций в коммерческих банках.", a:"Оформляется кассовыми ордерами, чеками и объявлениями на взнос наличными."},
+  {id:23, q:"Учёт выдачи кредита, образование РППУ и процентных доходов коммерческого банка.", a:"При выдаче кредита отражается задолженность заёмщика, создаётся резерв РППУ и начисляются проценты."},
+  {id:24, q:"Депозиты в коммерческих банках и отражение их операций в бухгалтерском учёте.", a:"Депозиты учитываются как обязательства банка перед вкладчиками."},
+  {id:25, q:"Учёт доходов и расходов в коммерческих банках.", a:"Доходы — проценты и комиссии. Расходы — проценты по депозитам и операционные затраты."},
+  {id:26, q:"Отличия простых и привилегированных акций. Отражение выпуска акций в бухгалтерском учёте.", a:"Простые акции дают право голоса, привилегированные — преимущество в получении дивидендов."},
+  {id:27, q:"Определение средневзвешенного количества акций. Определение прибыли на одну простую акцию.", a:"Прибыль на акцию = чистая прибыль / средневзвешенное количество простых акций."},
+  {id:28, q:"Отличия между бухгалтерской и налогооблагаемой прибылями. Постоянные и временные разницы.", a:"Бухгалтерская прибыль определяется по МСФО, налогооблагаемая — по налоговому законодательству."},
+  {id:29, q:"Цель отчёта о движении денежных средств. Полезность отчёта.", a:"Показывает поступление и выбытие денежных средств и оценивает платёжеспособность предприятия."},
+  {id:30, q:"Формат отчёта о движении денежных средств при составлении прямым и косвенным методом в соответствии с МСФО 7.", a:"Отчёт включает операционную, инвестиционную и финансовую деятельность. Прямой метод показывает реальные поступления и выплаты, косвенный начинается с чистой прибыли и корректировок."}
+];
+
+/* ====== хранилище (с запасным вариантом в памяти) ====== */
+const mem = {};
+const store = {
+  async get(k){
+    try{ if(window.storage){ const r = await window.storage.get(k); return r? r.value : null; } }catch(e){}
+    return (k in mem)? mem[k] : null;
+  },
+  async set(k,v){
+    mem[k]=v;
+    try{ if(window.storage){ await window.storage.set(k,v); } }catch(e){}
+  }
+};
+
+/* ====== утилиты ====== */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+const byId = id => QUESTIONS.find(x=>x.id===id);
+const KEYS = ["A","B","C","D"];
+
+/* ====== состояние ====== */
+let MASTERED = new Set();
+let MODE = "cards";
+let S = {};   // сессия текущего режима
+let keyHandler = null;
+
+const content = document.getElementById("content");
+
+async function loadProgress(){
+  const raw = await store.get("mastered");
+  if(raw){ try{ MASTERED = new Set(JSON.parse(raw)); }catch(e){ MASTERED = new Set(); } }
+  paintProgress();
+}
+async function saveProgress(){
+  await store.set("mastered", JSON.stringify([...MASTERED]));
+  paintProgress();
+}
+function paintProgress(){
+  const n = MASTERED.size, total = QUESTIONS.length;
+  document.getElementById("masteredFig").textContent = n + " / " + total;
+  document.getElementById("trackBar").style.width = (n/total*100) + "%";
+}
+
+/* ====== переключение режимов ====== */
+function setKeyHandler(fn){
+  if(keyHandler) window.removeEventListener("keydown", keyHandler);
+  keyHandler = fn;
+  if(fn) window.addEventListener("keydown", fn);
+}
+function selectMode(m){
+  MODE = m;
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", String(t.dataset.mode===m)));
+  setKeyHandler(null);
+  if(m==="cards") startCards();
+  if(m==="test")  startTest(QUESTIONS.map(q=>q.id));
+  if(m==="write") startWrite();
+  const fn = document.getElementById("footNote");
+  fn.textContent = m==="test" ? "Варианты перемешиваются каждый раз. 1–4 — выбрать, Enter — дальше."
+                 : "Отмечай «Знаю» — вопрос уходит в освоенные. Пробел — показать/дальше.";
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>selectMode(t.dataset.mode)));
+
+/* ============ РЕЖИМ: КАРТОЧКИ ============ */
+function startCards(){
+  S = { deck: shuffle(QUESTIONS.map(q=>q.id)), i:0, revealed:false, known:0 };
+  renderCard();
+}
+function renderCard(){
+  if(S.i >= S.deck.length){ return renderCardsDone(); }
+  const item = byId(S.deck[S.i]);
+  content.innerHTML = `
+    <div class="card">
+      <div class="meta">
+        <span class="num">№ ${item.id}</span>
+        <span><span class="dk">дебет&nbsp;<b>?</b> · кредит&nbsp;<i>?</i></span> &nbsp;·&nbsp; ${S.i+1} / ${S.deck.length}</span>
+      </div>
+      <p class="lbl">Вопрос</p>
+      <p class="q">${item.q}</p>
+      <div id="cardBody"></div>
+    </div>`;
+  const body = document.getElementById("cardBody");
+  if(!S.revealed){
+    body.innerHTML = `<div class="row-btns"><button class="btn" id="reveal">Показать ответ</button></div>`;
+    document.getElementById("reveal").addEventListener("click", revealCard);
+    setKeyHandler(e=>{ if(e.code==="Space"){ e.preventDefault(); revealCard(); } });
+  } else {
+    body.innerHTML = `
+      <div class="answer-box"><p class="lbl">Ответ</p><p class="a">${item.a}</p></div>
+      <div class="row-btns">
+        <button class="btn debit" id="dunno">Не знаю</button>
+        <button class="btn credit" id="know">Знаю</button>
+      </div>`;
+    document.getElementById("know").addEventListener("click", ()=>markCard(true));
+    document.getElementById("dunno").addEventListener("click", ()=>markCard(false));
+    setKeyHandler(e=>{
+      if(e.key==="1"){ markCard(false); }
+      if(e.key==="2"||e.code==="Space"){ e.preventDefault(); markCard(true); }
+    });
+  }
+}
+function revealCard(){ S.revealed = true; renderCard(); }
+function markCard(known){
+  const id = S.deck[S.i];
+  if(known){ MASTERED.add(id); S.known++; saveProgress(); }
+  else { MASTERED.delete(id); saveProgress(); S.deck.push(id); } // не знаешь — встретишь ещё раз
+  S.i++; S.revealed=false; renderCard();
+}
+function renderCardsDone(){
+  setKeyHandler(null);
+  content.innerHTML = `
+    <div class="result">
+      <div class="big">${MASTERED.size}</div>
+      <div class="cap">из ${QUESTIONS.length} освоено</div>
+      <h2>Колода пройдена</h2>
+      <p>За круг отмечено «Знаю»: ${S.known}.</p>
+      <div class="row-btns" style="justify-content:center;max-width:420px;margin:20px auto 0">
+        <button class="btn" id="again">Перемешать заново</button>
+      </div>
+    </div>`;
+  document.getElementById("again").addEventListener("click", startCards);
+}
+
+/* ============ РЕЖИМ: ТЕСТ (выбор из вариантов) ============ */
+function buildQuiz(ids){
+  return shuffle(ids).map(id=>{
+    const correct = byId(id);
+    const distractors = shuffle(QUESTIONS.filter(x=>x.id!==id)).slice(0,3);
+    const options = shuffle([correct, ...distractors]);
+    return { id, options, correctIndex: options.findIndex(o=>o.id===id) };
+  });
+}
+function startTest(ids){
+  S = { quiz: buildQuiz(ids), i:0, score:0, wrong:[], answered:false };
+  renderTest();
+}
+function renderTest(){
+  if(S.i >= S.quiz.length){ return renderResults(); }
+  const cur = S.quiz[S.i];
+  const item = byId(cur.id);
+  content.innerHTML = `
+    <div class="card">
+      <div class="meta">
+        <span class="num">Вопрос ${S.i+1} / ${S.quiz.length}</span>
+        <span>Счёт: <b style="color:var(--credit)">${S.score}</b> ✓</span>
+      </div>
+      <p class="lbl">Выберите верный ответ</p>
+      <p class="q">${item.q}</p>
+      <div class="opts" id="opts"></div>
+      <div id="testFoot"></div>
+    </div>`;
+  const box = document.getElementById("opts");
+  cur.options.forEach((opt,idx)=>{
+    const b = document.createElement("button");
+    b.className = "opt"; b.type="button";
+    b.innerHTML = `<span class="key">${KEYS[idx]}</span><span>${opt.a}</span>`;
+    b.addEventListener("click", ()=>answerTest(idx));
+    box.appendChild(b);
+  });
+  setKeyHandler(e=>{
+    if(!S.answered){
+      const k = KEYS.indexOf(e.key.toUpperCase());
+      if(k>-1 && k<cur.options.length) answerTest(k);
+    } else if(e.key==="Enter"){ S.i++; S.answered=false; renderTest(); }
+  });
+}
+function answerTest(idx){
+  if(S.answered) return;
+  S.answered = true;
+  const cur = S.quiz[S.i];
+  const btns = [...document.querySelectorAll("#opts .opt")];
+  btns.forEach((b,i)=>{
+    b.disabled = true;
+    if(i===cur.correctIndex) b.classList.add("correct");
+    else if(i===idx) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  if(idx===cur.correctIndex){ S.score++; }
+  else { S.wrong.push(cur.id); }
+  const foot = document.getElementById("testFoot");
+  foot.innerHTML = `<div class="row-btns"><button class="btn" id="next">${S.i+1<S.quiz.length?"Дальше →":"Показать итог"}</button></div>`;
+  document.getElementById("next").addEventListener("click", ()=>{ S.i++; S.answered=false; renderTest(); });
+}
+function renderResults(){
+  setKeyHandler(null);
+  const total = S.quiz.length, correct = S.score, wrong = S.wrong.slice();
+  let h2 = "Неплохо", note = "";
+  const pct = correct/total;
+  if(pct===1){ h2="Идеально"; note="Все ответы верные."; }
+  else if(pct>=0.8){ h2="Хороший результат"; }
+  else if(pct>=0.5){ h2="Есть над чем поработать"; }
+  else { h2="Нужно ещё повторить"; }
+  if(wrong.length) note = "Ошибок: " + wrong.length + ". Прогони их отдельно — это быстрее всего закрывает пробелы.";
+  content.innerHTML = `
+    <div class="result">
+      <div class="big">${correct} / ${total}</div>
+      <div class="cap">верных ответов</div>
+      <h2>${h2}</h2>
+      <p>${note}</p>
+      <div class="row-btns" style="justify-content:center;max-width:460px;margin:20px auto 0">
+        ${wrong.length?`<button class="btn debit" id="redoWrong">Повторить ошибки (${wrong.length})</button>`:""}
+        <button class="btn ${wrong.length?"ghost":""}" id="redoAll">Пройти заново</button>
+      </div>
+    </div>`;
+  document.getElementById("redoAll").addEventListener("click", ()=>startTest(QUESTIONS.map(q=>q.id)));
+  if(wrong.length) document.getElementById("redoWrong").addEventListener("click", ()=>startTest(wrong));
+}
+
+/* ============ РЕЖИМ: ПИСЬМЕННО (свободное припоминание) ============ */
+function startWrite(){
+  S = { deck: shuffle(QUESTIONS.map(q=>q.id)), i:0, revealed:false, known:0 };
+  renderWrite();
+}
+function renderWrite(){
+  if(S.i >= S.deck.length){ return renderWriteDone(); }
+  const item = byId(S.deck[S.i]);
+  content.innerHTML = `
+    <div class="card">
+      <div class="meta">
+        <span class="num">№ ${item.id}</span>
+        <span>${S.i+1} / ${S.deck.length}</span>
+      </div>
+      <p class="lbl">Ответьте своими словами</p>
+      <p class="q">${item.q}</p>
+      <textarea id="ans" placeholder="Напишите ответ по памяти, затем сверьтесь с эталоном…" ${S.revealed?"disabled":""}></textarea>
+      <div id="writeBody"></div>
+    </div>`;
+  const ta = document.getElementById("ans");
+  const body = document.getElementById("writeBody");
+  if(!S.revealed){
+    if(S._draft) ta.value = S._draft;
+    ta.focus();
+    body.innerHTML = `<div class="row-btns"><button class="btn" id="show">Показать эталон</button></div>`;
+    document.getElementById("show").addEventListener("click", ()=>{ S._draft = ta.value; S.revealed=true; renderWrite(); });
+  } else {
+    if(S._draft) ta.value = S._draft;
+    body.innerHTML = `
+      <div class="answer-box"><p class="lbl">Эталонный ответ</p><p class="a">${item.a}</p></div>
+      <div class="verdict">Сравните и оцените себя честно:</div>
+      <div class="row-btns">
+        <button class="btn debit" id="miss">Не вспомнил</button>
+        <button class="btn credit" id="got">Вспомнил</button>
+      </div>`;
+    document.getElementById("got").addEventListener("click", ()=>markWrite(true));
+    document.getElementById("miss").addEventListener("click", ()=>markWrite(false));
+  }
+}
+function markWrite(known){
+  const id = S.deck[S.i];
+  if(known){ MASTERED.add(id); S.known++; saveProgress(); }
+  else { MASTERED.delete(id); saveProgress(); S.deck.push(id); }
+  S.i++; S.revealed=false; S._draft=""; renderWrite();
+}
+function renderWriteDone(){
+  content.innerHTML = `
+    <div class="result">
+      <div class="big">${MASTERED.size}</div>
+      <div class="cap">из ${QUESTIONS.length} освоено</div>
+      <h2>Все вопросы пройдены</h2>
+      <p>Вспомнил без подсказки: ${S.known}.</p>
+      <div class="row-btns" style="justify-content:center;max-width:420px;margin:20px auto 0">
+        <button class="btn" id="again">Начать заново</button>
+      </div>
+    </div>`;
+  document.getElementById("again").addEventListener("click", startWrite);
+}
+
+/* ====== сброс ====== */
+document.getElementById("resetBtn").addEventListener("click", async ()=>{
+  if(confirm("Сбросить отметки «освоено»? Вопросы и режимы останутся на месте.")){
+    MASTERED = new Set();
+    await saveProgress();
+    selectMode(MODE);
+  }
+});
+
+/* ====== старт ====== */
+function boot(){
+  // Рисуем интерфейс сразу, не дожидаясь хранилища — иначе на части
+  // мобильных вебвью ожидание зависает и экран остаётся пустым.
+  try{
+    selectMode("cards");
+  }catch(e){
+    if(content){
+      content.innerHTML = '<p class="a">Не удалось запустить тренажёр в этом окне. '+
+        'Попробуйте обновить приложение Claude до последней версии или открыть этот чат на компьютере.</p>';
+    }
+    console.error(e);
+  }
+  // Прогресс подгружаем фоном; когда (и если) ответит хранилище —
+  // обновится только счётчик «освоено».
+  if(typeof loadProgress === "function"){
+    try{ loadProgress().catch(function(){}); }catch(e){}
+  }
+}
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", boot);
+}else{
+  boot();
+}
+</script>
+</body>
+</html>
